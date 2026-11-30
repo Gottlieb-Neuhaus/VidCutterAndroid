@@ -35,3 +35,6 @@ Galaxy S25 Ultra user confirmed loading video, selecting up to seven clips and r
 - Cycle 1x → 2x → 3x → 4x → 1x. Confirm media position and clip duration remain in original source time. Test audio playback and device performance with high-resolution video.
 - Confirm export is still disabled. These UI changes do not implement frame-accurate export or change source files.
 - Existing unit tests and lint must pass. Real device playback, UI resizing and scrubbing remain manual checks until instrumented tests are added.
+
+## Permanent development signing (0.1.2 onward)
+Distributed CI APKs require GitHub Actions repository secrets `VIDCUTTER_KEYSTORE_B64` (base64-encoded PKCS12 keystore) and `VIDCUTTER_KEY_PASSWORD` (store and key password). Key alias: `vidcutter-dev`. Never commit or share these credentials. Create the key once, retain an encrypted offline backup of it and its password, and reuse it for every development update. The CI build fails rather than distributing a transiently signed APK if credentials are missing. APK signature verification prints the public signing certificate fingerprint in the build log. The package ID remains org.vidcutter.android; transitioning from the old temporary debug-signed builds may require a one-time uninstall, which clears app-private data. Do not uninstall before noting any clip selections to retain.
