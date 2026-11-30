@@ -1,0 +1,71 @@
+name: Android foundation
+
+on:
+  push:
+    branches: ['development/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Set up Android SDK and required packages
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Test clip model and lint app
+        run: gradle --no-daemon :app:testDebugUnitTest :app:lintDebug
+      - name: Build permanently signed development APK
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          VIDCUTTER_KEYSTORE_B64: ${{ secrets.VIDCUTTER_KEYSTORE_B64 }}
+          VIDCUTTER_KEY_PASSWORD: ${{ secrets.VIDCUTTER_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$VIDCUTTER_KEYSTORE_B64" || -z "$VIDCUTTER_KEY_PASSWORD" ]]; then
+            echo "::error::Permanent signing secrets are missing. Do not distribute a temporary debug-signed APK."
+            exit 1
+          fi
+          umask 077
+          keydir="$(mktemp -d "$RUNNER_TEMP/vidcutter-signing.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          export VIDCUTTER_KEYSTORE="$keydir/development.p12"
+          printf '%s' "$VIDCUTTER_KEYSTORE_B64" | base64 --decode > "$VIDCUTTER_KEYSTORE"
+          unset VIDCUTTER_KEYSTORE_B64
+          gradle --no-daemon --no-configuration-cache :app:assembleDebug
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-reports
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+      - name: Upload permanently signed development APK
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v4
+        with:
+          name: vidcutter-android-development-signed
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
