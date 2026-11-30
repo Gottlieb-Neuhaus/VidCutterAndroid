@@ -10,8 +10,21 @@ android {
         applicationId = "org.vidcutter.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1-dev"
+        versionCode = 3
+        versionName = "0.1.2-dev"
+    }
+    // Local unsigned-development builds may use the standard debug key.
+    // CI distribution builds must provide the permanent signing key.
+    val developmentKeyPath = System.getenv("VIDCUTTER_KEYSTORE")
+    if (!developmentKeyPath.isNullOrBlank()) {
+        val developmentKey = signingConfigs.create("permanentDevelopment") {
+            storeFile = file(developmentKeyPath)
+            storeType = "PKCS12"
+            storePassword = requireNotNull(System.getenv("VIDCUTTER_KEY_PASSWORD"))
+            keyAlias = "vidcutter-dev"
+            keyPassword = requireNotNull(System.getenv("VIDCUTTER_KEY_PASSWORD"))
+        }
+        buildTypes.getByName("debug").signingConfig = developmentKey
     }
     buildFeatures { compose = true }
     compileOptions {
