@@ -24,3 +24,14 @@ Frame navigation, timeline thumbnails/zoom, saved projects, destination selectio
 ## Builds
 Initial CI uses JDK 17, Gradle 8.13 and Android SDK 36. Local command: gradle :app:testDebugUnitTest :app:assembleDebug :app:lintDebug.
 Debug APKs are temporary until a permanent development signing key is configured. Never store private signing keys in this public repository. No device release until signing and playback tests are checked.
+
+## Device feedback: preview 0.1.0 (November 30, 2026)
+Galaxy S25 Ultra user confirmed loading video, selecting up to seven clips and reordering selections. Live preview only sought on finger release; vertical video was small; clip list needed representative images; playback needed higher speed options.
+
+## Preview 0.1.1 manual acceptance checks
+- Drag the scrubber slowly and quickly in either direction, while paused and while playing. Frames should update during the gesture and the final seek should use normal exact seek parameters; playback resumes only if it was playing before the gesture. Decoder speed and source keyframes may affect responsiveness.
+- Drag the split handle in both orientations; expand/restore the preview. Check aspect ratio, video surface and unchanged clip list; portrait clips should have more viewing space when expanded.
+- Select seven or more distinct ranges. Verify midpoint thumbnails match their clips after reorder and deletion, including duplicate ranges, very short ranges, switching source and rotation. Unavailable thumbnails show a placeholder. The bounded cache is per source; thumbnail extraction is offline.
+- Cycle 1x → 2x → 3x → 4x → 1x. Confirm media position and clip duration remain in original source time. Test audio playback and device performance with high-resolution video.
+- Confirm export is still disabled. These UI changes do not implement frame-accurate export or change source files.
+- Existing unit tests and lint must pass. Real device playback, UI resizing and scrubbing remain manual checks until instrumented tests are added.
